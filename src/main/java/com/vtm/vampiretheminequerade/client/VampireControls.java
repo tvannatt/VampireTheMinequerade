@@ -20,7 +20,7 @@ import static com.vtm.vampiretheminequerade.registry.ModAttachments.FEEDING;
 import static com.vtm.vampiretheminequerade.registry.ModAttachments.VAMPIRE_DATA;
 
 @EventBusSubscriber(modid = VampireTheMinequerade.MODID, value = Dist.CLIENT)
-public final class CameraLock {
+public final class VampireControls {
 
     private static boolean locked;
     private static float lockYaw;
