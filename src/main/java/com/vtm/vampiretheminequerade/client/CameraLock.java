@@ -4,11 +4,13 @@ import com.vtm.vampiretheminequerade.VampireTheMinequerade;
 import com.vtm.vampiretheminequerade.data.FeedingState;
 import com.vtm.vampiretheminequerade.data.VampireData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
@@ -24,7 +26,7 @@ public final class CameraLock {
     private static float lockYaw;
     private static float lockPitch;
 
-    // ---------- Handlers ----------
+    /* Handlers */
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Pre event) {
@@ -46,7 +48,16 @@ public final class CameraLock {
                locked = true;
         }
         lock(player);
+    }
 
+    @SubscribeEvent
+    public static void onMovementTick(MovementInputUpdateEvent event) {
+        if (!(event.getEntity() instanceof LocalPlayer player) || !shouldLock(player)) { return; }
+
+        Input input = event.getInput();
+        input.jumping = false;
+        input.forwardImpulse = 0.0F;
+        input.leftImpulse = 0.0F;
     }
 
     @SubscribeEvent
@@ -60,7 +71,7 @@ public final class CameraLock {
         lock(player);
     }
 
-    // ---------- Helpers ----------
+    /* Helpers */
 
     private static boolean shouldLock(LocalPlayer player) {
         Optional<VampireData> vData = player.getExistingData(VAMPIRE_DATA);

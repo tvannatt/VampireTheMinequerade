@@ -17,13 +17,7 @@ import java.util.Map;
 
 import com.vtm.vampiretheminequerade.data.VampireData;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
-import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
@@ -32,7 +26,7 @@ import net.minecraft.world.entity.player.Player;
 
 public class FrenzyEvents {
 
-    // ---------- Constants ----------
+    /* Constants */
 
     private static final int FRENZY_INTERVAL = VAMPIRE_TICK_INTERVAL * 120; // 30 seconds
     private static final int FRENZY_DURATION_TICKS = 600; // 30 seconds
@@ -42,15 +36,11 @@ public class FrenzyEvents {
     private static final Map<Holder<MobEffect>, Integer> FRENZY_BUFFS = Map.of(DAMAGE_BOOST, 3, MOVEMENT_SPEED, 1, JUMP, 1);
     private static final List<Holder<MobEffect>> CRASH_EFFECTS = List.of(WEAKNESS, MOVEMENT_SLOWDOWN, DIG_SLOWDOWN);
     private static final float CRASH_HEALTH = 2.0F; // one heart
-    private static final int FRENZY_TITLE_FADE_IN = 10; // 1/2 second
-    private static final int FRENZY_TITLE_STAY = 40; // 2 seconds
-    private static final int FRENZY_TITLE_FADE_OUT = 20; // 1 second
-    private static final String FRENZY_TITLE_RULE = "══════ ♦ ══════";
     private static final int HEARTBEAT_SLOW_TICKS = 20; // 1 second
     private static final int HEARTBEAT_MEDIUM_TICKS = 15;
     private static final int HEARTBEAT_FAST_TICKS = 10;
 
-    // ---------- Frenzy Tick ----------
+    /* Frenzy Tick */
 
     static VampireData tickLowBlood(Player player, VampireData vData) {
         if (!player.isCreative() && vData.blood() < BLOOD_THRESHOLD && !vData.isFrenzied()) {
@@ -60,16 +50,7 @@ public class FrenzyEvents {
             // Frenzy roll.
             if (player.tickCount % FRENZY_INTERVAL == 0 && player.getData(FRENZY_COOLDOWN) <= 0 && shouldFrenzy(player, vData.blood())) {
                 vData = vData.withFrenzyTicks(FRENZY_DURATION_TICKS);
-                if (player instanceof ServerPlayer serverPlayer) {
-                    // Dramatic effects on frenzy.
-                    serverPlayer.connection.send(new ClientboundSetTitlesAnimationPacket(FRENZY_TITLE_FADE_IN, FRENZY_TITLE_STAY, FRENZY_TITLE_FADE_OUT));
-                    // The subtitle has to be sent before the title to show with it.
-                    serverPlayer.connection.send(new ClientboundSetSubtitleTextPacket(
-                            Component.literal(FRENZY_TITLE_RULE).withStyle(ChatFormatting.DARK_RED)));
-                    serverPlayer.connection.send(new ClientboundSetTitleTextPacket(
-                            Component.translatable("message.vampiretheminequerade.frenzy").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)));
-                    serverPlayer.playNotifySound(SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 1.0F, 0.5F);
-                }
+                player.playNotifySound(SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 1.0F, 0.5F);
             }
         } else {
             MobEffectInstance effect = player.getEffect(WEAKNESS);
@@ -110,7 +91,7 @@ public class FrenzyEvents {
         return vData;
     }
 
-    // ---------- Frenzy Helpers ----------
+    /* Frenzy Helpers */
 
     /* Emulate a V5 willpower roll for frenzy. */
     private static boolean shouldFrenzy(Player player, int blood) {

@@ -27,7 +27,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = VampireTheMinequerade.MODID)
 public class VampireEvents {
 
-    // ---------- Constants ----------
+    /* Constants */
 
     // Intervals based on a 20 TPS assumption.
     static final int VAMPIRE_TICK_INTERVAL = 5; // 1/4 second
@@ -37,7 +37,7 @@ public class VampireEvents {
     static final List<Holder<MobEffect>> SUN_EFFECTS = List.of(WITHER, CONFUSION);
     private static final float FIRE_DAMAGE_MULTIPLIER = 2.0F;
 
-    // ---------- Logout ----------
+    /* Logout */
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -49,7 +49,7 @@ public class VampireEvents {
     }
 
 
-    // ---------- Respawn ----------
+    /* Respawn */
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
@@ -63,7 +63,7 @@ public class VampireEvents {
         player.setData(VAMPIRE_DATA, existingData.get().withBlood(RESPAWN_BLOOD).withFrenzyTicks(0));
     }
 
-    // ---------- Player Tick ----------
+    /* Player Tick */
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -133,7 +133,7 @@ public class VampireEvents {
         }
     }
 
-    // ---------- Fire Damage ----------
+    /* Fire Damage */
 
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
@@ -144,7 +144,7 @@ public class VampireEvents {
         }
     }
 
-    // --------- Breathing -----------
+    /* Breathing */
 
     @SubscribeEvent
     public static void onBreathe(LivingBreatheEvent event) {

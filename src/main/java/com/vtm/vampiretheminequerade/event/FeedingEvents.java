@@ -30,7 +30,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 @EventBusSubscriber(modid = VampireTheMinequerade.MODID)
 public class FeedingEvents {
 
-    // ---------- Constants ----------
+    /* Constants */
 
     private static final int FEED_PULSE_TICKS = 20; // 1 second
     private static final int FEED_PULSE_AMOUNT = 10;
@@ -44,7 +44,7 @@ public class FeedingEvents {
     private static final TagKey<EntityType<?>> BLOODLESS =
             TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "bloodless"));
 
-    // ---------- Feeding ----------
+    /* Feeding */
 
     @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
@@ -80,7 +80,7 @@ public class FeedingEvents {
         }
     }
 
-    // ---------- Feeding Tick ----------
+    /* Feeding Tick */
 
     static VampireData tickFeeding(Player player, VampireData vData) {
         FeedingState fState = player.getData(FEEDING);
@@ -103,6 +103,7 @@ public class FeedingEvents {
         if (vData.isFrenzied()) {
             if (!speed.hasModifier(FEED_LOCK_ID)) { speed.addTransientModifier(FEED_LOCK); }
             // Root the player in place while frenzied.
+            // TODO: THIS NEEDS REPLACED WITH A PROPER NON-SLOWNESS ROOT.
             player.addEffect(new MobEffectInstance(MOVEMENT_SLOWDOWN, FEED_LOCK_TICKS, FEED_LOCK_AMPLIFIER, true, false, false));
         } else {
             speed.removeModifier(FEED_LOCK_ID);
@@ -140,7 +141,7 @@ public class FeedingEvents {
         return victim.getBoundingBox().getCenter().subtract(player.getEyePosition()).normalize();
     }
 
-    // ---------- Feeding Helpers ----------
+    /* Feeding Helpers */
 
     public static void lockVictim(LivingEntity victim) {
         victim.addEffect(new MobEffectInstance(MOVEMENT_SLOWDOWN, FEED_LOCK_TICKS, FEED_LOCK_AMPLIFIER, true, false, false));

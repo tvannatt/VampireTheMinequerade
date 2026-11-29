@@ -27,7 +27,7 @@ import static com.vtm.vampiretheminequerade.registry.ModAttachments.VAMPIRE_DATA
 )
 public final class VampireHud {
 
-    // ---------- GUI Textures ---------
+    /* GUI Textures */
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "hud/blood_bar/background");
     private static final ResourceLocation BLOOD_DROP = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "hud/blood_bar/drop");
     private static final ResourceLocation BLOOD_BAR = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "hud/blood_bar/fill");
@@ -36,7 +36,7 @@ public final class VampireHud {
     private static final ResourceLocation OUTLINE_FRENZY = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "hud/blood_bar/frenzy_outline");
     private static final int INNER_WIDTH = 70;
 
-    // ---------- Handlers ----------
+    /* Handlers */
     @SubscribeEvent
     public static void bloodBarHandler(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL,
@@ -53,7 +53,7 @@ public final class VampireHud {
         event.setCanceled(true);
     }
 
-    // ---------- Renderers ----------
+    /* Renderers */
 
     private static void renderBloodBar(GuiGraphics graphics, DeltaTracker dt) {
         LocalPlayer player = Minecraft.getInstance().player;
@@ -99,9 +99,8 @@ public final class VampireHud {
         RenderSystem.disableBlend();
     }
 
-    // ---------- Helpers ----------
+    /* Helpers */
 
-    /* Pulse - faster while frenzied, slower while low on blood, steady otherwise. */
     private static float pulse(boolean low, boolean frenzied) {
         long t = Util.getMillis();
         if (frenzied) { return (float) (0.75 + 0.25 * Math.sin(t / 110.0)); }
