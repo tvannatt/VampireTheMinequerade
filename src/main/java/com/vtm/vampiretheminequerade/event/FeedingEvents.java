@@ -4,8 +4,6 @@ import static com.vtm.vampiretheminequerade.registry.ModAttachments.FEEDING;
 import static com.vtm.vampiretheminequerade.registry.ModAttachments.VAMPIRE_DATA;
 import static net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN;
 
-import java.util.Set;
-
 import com.vtm.vampiretheminequerade.VampireTheMinequerade;
 import com.vtm.vampiretheminequerade.vampire.BloodHandler;
 import com.vtm.vampiretheminequerade.data.FeedingState;
@@ -14,14 +12,11 @@ import com.vtm.vampiretheminequerade.data.VampireData;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -35,9 +30,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 @EventBusSubscriber(modid = VampireTheMinequerade.MODID)
 public class FeedingEvents {
 
-    // ============================================================
-    // CONSTANTS
-    // ============================================================
+    // ---------- Constants ----------
 
     private static final int FEED_PULSE_TICKS = 20; // 1 second
     private static final int FEED_PULSE_AMOUNT = 10;
@@ -51,9 +44,7 @@ public class FeedingEvents {
     private static final TagKey<EntityType<?>> BLOODLESS =
             TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "bloodless"));
 
-    // ============================================================
-    // FEEDING
-    // ============================================================
+    // ---------- Feeding ----------
 
     @SubscribeEvent
     public static void onAttackEntity(AttackEntityEvent event) {
@@ -89,9 +80,7 @@ public class FeedingEvents {
         }
     }
 
-    // ============================================================
-    // FEEDING TICK
-    // ============================================================
+    // ---------- Feeding Tick ----------
 
     static VampireData tickFeeding(Player player, VampireData vData) {
         FeedingState fState = player.getData(FEEDING);
@@ -113,14 +102,8 @@ public class FeedingEvents {
         AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (vData.isFrenzied()) {
             if (!speed.hasModifier(FEED_LOCK_ID)) { speed.addTransientModifier(FEED_LOCK); }
-
-            Vec3 lookDir = getLookDir(player, victim);
-            // Lock the player's cam on mobs when frenzied.
-            if (player.getViewVector(1.0F).dot(lookDir) < FEED_LOOK_COS && player instanceof ServerPlayer serverPlayer) {
-                float yaw = (float) (Mth.atan2(lookDir.z, lookDir.x) * Mth.RAD_TO_DEG) - 90.0F;
-                float pitch = (float) -(Mth.atan2(lookDir.y, Math.sqrt(lookDir.x * lookDir.x + lookDir.z * lookDir.z)) * Mth.RAD_TO_DEG);
-                serverPlayer.connection.teleport(0, 0, 0, yaw, pitch, Set.of(RelativeMovement.X, RelativeMovement.Y, RelativeMovement.Z));
-            }
+            // Root the player in place while frenzied.
+            player.addEffect(new MobEffectInstance(MOVEMENT_SLOWDOWN, FEED_LOCK_TICKS, FEED_LOCK_AMPLIFIER, true, false, false));
         } else {
             speed.removeModifier(FEED_LOCK_ID);
             if (isContactBroken(player, fState, victim)) {
@@ -157,9 +140,7 @@ public class FeedingEvents {
         return victim.getBoundingBox().getCenter().subtract(player.getEyePosition()).normalize();
     }
 
-    // ============================================================
-    // FEEDING HELPERS
-    // ============================================================
+    // ---------- Feeding Helpers ----------
 
     public static void lockVictim(LivingEntity victim) {
         victim.addEffect(new MobEffectInstance(MOVEMENT_SLOWDOWN, FEED_LOCK_TICKS, FEED_LOCK_AMPLIFIER, true, false, false));
@@ -181,6 +162,10 @@ public class FeedingEvents {
 
     public static void breakFeeding(Player player) {
         player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(FEED_LOCK_ID);
+        MobEffectInstance selfLock = player.getEffect(MOVEMENT_SLOWDOWN);
+        if (selfLock != null && selfLock.isAmbient() && selfLock.getAmplifier() == FEED_LOCK_AMPLIFIER) {
+            player.removeEffect(MOVEMENT_SLOWDOWN);
+        }
         LivingEntity victim = getVictim(player);
         if (victim != null) {
             MobEffectInstance effect = victim.getEffect(MOVEMENT_SLOWDOWN);

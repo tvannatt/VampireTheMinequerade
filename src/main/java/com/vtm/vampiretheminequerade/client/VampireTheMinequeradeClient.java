@@ -2,14 +2,12 @@ package com.vtm.vampiretheminequerade.client;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import com.vtm.vampiretheminequerade.VampireTheMinequerade;
 
 @Mod(value = VampireTheMinequerade.MODID, dist = Dist.CLIENT)
-@EventBusSubscriber(modid = VampireTheMinequerade.MODID, value = Dist.CLIENT)
 public class VampireTheMinequeradeClient {
     public VampireTheMinequeradeClient(ModContainer container) {
         // Allows NeoForge to create a config screen for this mod's configs.

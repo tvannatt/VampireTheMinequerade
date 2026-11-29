@@ -1,6 +1,5 @@
 package com.vtm.vampiretheminequerade.event;
 
-import static com.vtm.vampiretheminequerade.registry.ModAttachments.FEEDING;
 import static com.vtm.vampiretheminequerade.registry.ModAttachments.VAMPIRE_DATA;
 import static net.minecraft.world.effect.MobEffects.CONFUSION;
 import static net.minecraft.world.effect.MobEffects.WITHER;
@@ -9,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 
 import com.vtm.vampiretheminequerade.VampireTheMinequerade;
-import com.vtm.vampiretheminequerade.data.FeedingState;
 import com.vtm.vampiretheminequerade.data.VampireData;
 import com.vtm.vampiretheminequerade.vampire.BloodHandler;
 
@@ -21,6 +19,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -28,9 +27,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 @EventBusSubscriber(modid = VampireTheMinequerade.MODID)
 public class VampireEvents {
 
-    // ============================================================
-    // CONSTANTS
-    // ============================================================
+    // ---------- Constants ----------
 
     // Intervals based on a 20 TPS assumption.
     static final int VAMPIRE_TICK_INTERVAL = 5; // 1/4 second
@@ -40,9 +37,7 @@ public class VampireEvents {
     static final List<Holder<MobEffect>> SUN_EFFECTS = List.of(WITHER, CONFUSION);
     private static final float FIRE_DAMAGE_MULTIPLIER = 2.0F;
 
-    // ============================================================
-    // LOGOUT
-    // ============================================================
+    // ---------- Logout ----------
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
@@ -54,9 +49,7 @@ public class VampireEvents {
     }
 
 
-    // ============================================================
-    // RESPAWN
-    // ============================================================
+    // ---------- Respawn ----------
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
@@ -70,14 +63,12 @@ public class VampireEvents {
         player.setData(VAMPIRE_DATA, existingData.get().withBlood(RESPAWN_BLOOD).withFrenzyTicks(0));
     }
 
-    // ============================================================
-    // PLAYER TICK
-    // ============================================================
+    // ---------- Player Tick ----------
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
 
-        // ---------- Guards ----------
+        // Guards
         Player player = event.getEntity();
         if (player.level().isClientSide()) { return; }
         if (player.tickCount % VAMPIRE_TICK_INTERVAL != 0) { return; }
@@ -99,16 +90,16 @@ public class VampireEvents {
         }
     }
 
-    // ---------- Blood loss ----------
+    // Blood loss
 
     private static VampireData tickBloodLoss(Player player, VampireData vData) {
-        if (player.tickCount % HUNGER_INTERVAL == 0) {
+        if (!player.isCreative() && player.tickCount % HUNGER_INTERVAL == 0) {
             return BloodHandler.chgBlood(vData, -1).orElse(vData);
         }
         return vData;
     }
 
-    // ---------- Handle Food ----------
+    // Handle Food
 
     private static void tickFood(Player player) {
         // Vampires can eat, but it makes them sick.
@@ -118,7 +109,7 @@ public class VampireEvents {
         BloodHandler.pinFood(player);
     }
 
-    // ---------- Sun ----------
+    // Sun
 
     private static void tickSun(Player player) {
         Level level = player.level();
@@ -142,9 +133,7 @@ public class VampireEvents {
         }
     }
 
-    // ============================================================
-    // FIRE DAMAGE
-    // ============================================================
+    // ---------- Fire Damage ----------
 
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
@@ -153,5 +142,16 @@ public class VampireEvents {
         if (event.getSource().is(DamageTypeTags.IS_FIRE)) {
             event.setAmount(event.getAmount() * FIRE_DAMAGE_MULTIPLIER);
         }
+    }
+
+    // --------- Breathing -----------
+
+    @SubscribeEvent
+    public static void onBreathe(LivingBreatheEvent event) {
+        if (!(event.getEntity() instanceof Player player)) { return; }
+        if (player.getExistingData(VAMPIRE_DATA).isEmpty()) { return; }
+
+        // Vampires can breathe underwater.
+        event.setCanBreathe(true);
     }
 }
