@@ -17,9 +17,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -35,8 +32,6 @@ public class FeedingEvents {
     private static final int FEED_PULSE_TICKS = 20; // 1 second
     private static final int FEED_PULSE_AMOUNT = 10;
     private static final double FEED_REACH_SQ = 16.0; // 4 blocks, squared
-    private static final ResourceLocation FEED_LOCK_ID = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "feed_lock");
-    private static final AttributeModifier FEED_LOCK = new AttributeModifier(FEED_LOCK_ID, -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     private static final double FEED_MOVE_TOLERANCE = 0.5; // blocks
     private static final double FEED_LOOK_COS = 0.75; // ~40 degrees
     private static final int FEED_LOCK_TICKS = 40; // 2 seconds, refreshed while feeding
@@ -99,18 +94,9 @@ public class FeedingEvents {
             return vData;
         }
 
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (vData.isFrenzied()) {
-            if (!speed.hasModifier(FEED_LOCK_ID)) { speed.addTransientModifier(FEED_LOCK); }
-            // Root the player in place while frenzied.
-            // TODO: THIS NEEDS REPLACED WITH A PROPER NON-SLOWNESS ROOT.
-            player.addEffect(new MobEffectInstance(MOVEMENT_SLOWDOWN, FEED_LOCK_TICKS, FEED_LOCK_AMPLIFIER, true, false, false));
-        } else {
-            speed.removeModifier(FEED_LOCK_ID);
-            if (isContactBroken(player, fState, victim)) {
-                breakFeeding(player);
-                return vData;
-            }
+        if (!vData.isFrenzied() && isContactBroken(player, fState, victim)) {
+            breakFeeding(player);
+            return vData;
         }
 
         if (player.tickCount % FEED_PULSE_TICKS == 0) {
@@ -144,6 +130,7 @@ public class FeedingEvents {
     /* Feeding Helpers */
 
     public static void lockVictim(LivingEntity victim) {
+        if (victim instanceof Player) { return; }
         victim.addEffect(new MobEffectInstance(MOVEMENT_SLOWDOWN, FEED_LOCK_TICKS, FEED_LOCK_AMPLIFIER, true, false, false));
     }
 
@@ -162,13 +149,8 @@ public class FeedingEvents {
     }
 
     public static void breakFeeding(Player player) {
-        player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(FEED_LOCK_ID);
-        MobEffectInstance selfLock = player.getEffect(MOVEMENT_SLOWDOWN);
-        if (selfLock != null && selfLock.isAmbient() && selfLock.getAmplifier() == FEED_LOCK_AMPLIFIER) {
-            player.removeEffect(MOVEMENT_SLOWDOWN);
-        }
         LivingEntity victim = getVictim(player);
-        if (victim != null) {
+        if (victim != null && !(victim instanceof Player)) {
             MobEffectInstance effect = victim.getEffect(MOVEMENT_SLOWDOWN);
             if (effect != null && effect.isAmbient()) {
                 victim.removeEffect(MOVEMENT_SLOWDOWN);

@@ -6,15 +6,11 @@ import com.vtm.vampiretheminequerade.data.VampireData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
-
-import java.util.Optional;
+import net.neoforged.neoforge.client.event.*;
 
 import static com.vtm.vampiretheminequerade.registry.ModAttachments.FEEDING;
 import static com.vtm.vampiretheminequerade.registry.ModAttachments.VAMPIRE_DATA;
@@ -25,6 +21,7 @@ public final class VampireControls {
     private static boolean locked;
     private static float lockYaw;
     private static float lockPitch;
+    private static float ZOOM = 0.80F;
 
     /* Handlers */
 
@@ -52,7 +49,8 @@ public final class VampireControls {
 
     @SubscribeEvent
     public static void onMovementTick(MovementInputUpdateEvent event) {
-        if (!(event.getEntity() instanceof LocalPlayer player) || !shouldLock(player)) { return; }
+        if (!(event.getEntity() instanceof LocalPlayer player)) { return; }
+        if (!shouldLock(player) && !isFed(player)) { return; }
 
         Input input = event.getInput();
         input.jumping = false;
@@ -71,18 +69,42 @@ public final class VampireControls {
         lock(player);
     }
 
-    /* Helpers */
+    @SubscribeEvent
+    public static void onFovModifier(ComputeFovModifierEvent event) {
+        Player player = event.getPlayer();
+        if (player == null) {return;}
+        VampireData vState = player.getExistingDataOrNull(VAMPIRE_DATA);
 
-    private static boolean shouldLock(LocalPlayer player) {
-        Optional<VampireData> vData = player.getExistingData(VAMPIRE_DATA);
-        Optional<FeedingState> fData = player.getExistingData(FEEDING);
-        if (vData.isEmpty() || fData.isEmpty()) { return false; }
+        if (vState == null) { return; }
+        FeedingState fState = player.getExistingDataOrNull(FEEDING);
 
-        VampireData vState = vData.get();
-        FeedingState fState = fData.get();
-        return vState.isFrenzied() && fState.isFeeding();
+        if (fState == null) { return; }
+        if (!fState.isFeeding()) { return; }
+
+        event.setNewFovModifier(event.getNewFovModifier() * ZOOM);
     }
 
+    /* Helpers */
+
+    static boolean isFrenzied(Player player) {
+        return player.getExistingData(VAMPIRE_DATA).map(VampireData::isFrenzied).orElse(false);
+    }
+
+    static boolean isFeeding(Player player) {
+        return player.getExistingData(FEEDING).map(FeedingState::isFeeding).orElse(false);
+    }
+
+    private static boolean isFed(LocalPlayer player) {
+        for (Player other : player.level().players()) {
+            FeedingState fState = other.getExistingDataOrNull(FEEDING);
+            if (fState != null && player.getUUID().equals(fState.victim())) { return true; }
+        }
+        return false;
+    }
+
+    private static boolean shouldLock(LocalPlayer player) {
+        return isFrenzied(player) && isFeeding(player);
+    }
 
     private static void lock(LocalPlayer player) {
         player.setYRot(lockYaw); player.yRotO = lockYaw;

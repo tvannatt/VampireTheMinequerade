@@ -1,10 +1,11 @@
 package com.vtm.vampiretheminequerade.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.vtm.vampiretheminequerade.VampireTheMinequerade;
+import com.vtm.vampiretheminequerade.data.FeedingState;
 import com.vtm.vampiretheminequerade.data.VampireData;
 import com.vtm.vampiretheminequerade.event.FrenzyEvents;
-import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
+import static com.vtm.vampiretheminequerade.registry.ModAttachments.FEEDING;
 import static com.vtm.vampiretheminequerade.registry.ModAttachments.VAMPIRE_DATA;
 
 @EventBusSubscriber (
@@ -38,6 +40,7 @@ public final class VampireHud {
     private static final ResourceLocation NOTCH = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "hud/blood_bar/notch");
     private static final ResourceLocation OUTLINE_FRENZY = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "hud/blood_bar/frenzy_outline");
     private static final int INNER_WIDTH = 70;
+    private static final ResourceLocation VIGNETTE = ResourceLocation.withDefaultNamespace("textures/misc/vignette.png");
 
     /* Frenzy Popup */
     private static final ResourceLocation FRENZY_POP = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "frenzy_popup");
@@ -63,12 +66,17 @@ public final class VampireHud {
     }
 
     @SubscribeEvent
-    public static void rightBarHandler(RenderGuiLayerEvent.Pre event) {
+    public static void vanillaBarHandler(RenderGuiLayerEvent.Pre event) {
         if (!event.getName().equals(VanillaGuiLayers.FOOD_LEVEL) && !event.getName().equals(VanillaGuiLayers.AIR_LEVEL)) { return; }
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.getExistingData(VAMPIRE_DATA).isEmpty()) { return;}
 
         event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void vignetteHandler(RegisterGuiLayersEvent event) {
+        event.registerBelowAll(ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "vignette"),VampireHud::renderVignette);
     }
 
     @SubscribeEvent
@@ -85,8 +93,7 @@ public final class VampireHud {
             return;
         }
 
-        Optional<VampireData> vData = player.getExistingData(VAMPIRE_DATA);
-        boolean isFrenzied = vData.isPresent() && vData.get().isFrenzied();
+        boolean isFrenzied = VampireControls.isFrenzied(player);
 
         if (isFrenzied && !wasFrenzied) {
             popupTicks = POPUP_DURATION_TICKS;
@@ -102,20 +109,19 @@ public final class VampireHud {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) { return; }
 
-        Optional<VampireData> vData = player.getExistingData(VAMPIRE_DATA);
-        if (vData.isEmpty()) { return; }
+        VampireData vState = player.getExistingDataOrNull(VAMPIRE_DATA);
+        if (vState == null) { return; }
 
         if (player.isCreative() || player.isSpectator()) { return; }
 
-        VampireData data = vData.get();
-        boolean frenzied = data.isFrenzied();
-        boolean low = data.blood() < FrenzyEvents.BLOOD_THRESHOLD;
+        boolean frenzied = vState.isFrenzied();
+        boolean low = vState.blood() < FrenzyEvents.BLOOD_THRESHOLD;
 
         // Blood bar position.
         int rWidth = graphics.guiWidth() / 2 + 91;
         int lWidth = rWidth - 72;
         int hTop = graphics.guiHeight() - 38;
-        int filled = INNER_WIDTH * data.blood() / VampireData.BLOOD_MAX;
+        int filled = INNER_WIDTH * vState.blood() / VampireData.BLOOD_MAX;
         float pulse = pulse(low, frenzied);
 
         graphics.blitSprite(BACKGROUND, lWidth, hTop, 72, 5);
@@ -165,6 +171,27 @@ public final class VampireHud {
         graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
     }
+
+    private static void renderVignette(GuiGraphics graphics, DeltaTracker dt) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) { return; }
+        if (!VampireControls.isFeeding(player) && !VampireControls.isFrenzied(player)) { return; }
+
+        float strength = VampireControls.isFrenzied(player) ? 2.0F: 1.0F;
+
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
+                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+
+        graphics.setColor(0.0F, strength, strength, 1);
+        graphics.blit(VIGNETTE, 0, 0, -90, 0.0F, 0.0F,
+                graphics.guiWidth(), graphics.guiHeight(), graphics.guiWidth(), graphics.guiHeight());
+        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+
 
     /* Helpers */
 

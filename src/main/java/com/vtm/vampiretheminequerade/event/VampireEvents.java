@@ -5,8 +5,6 @@ import static net.minecraft.world.effect.MobEffects.CONFUSION;
 import static net.minecraft.world.effect.MobEffects.WITHER;
 
 import java.util.List;
-import java.util.Optional;
-
 import com.vtm.vampiretheminequerade.VampireTheMinequerade;
 import com.vtm.vampiretheminequerade.data.VampireData;
 import com.vtm.vampiretheminequerade.vampire.BloodHandler;
@@ -42,9 +40,7 @@ public class VampireEvents {
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         Player player = event.getEntity();
-        Optional<VampireData> existingData = player.getExistingData(VAMPIRE_DATA);
-
-        if (existingData.isEmpty()) { return; }
+        if (!player.hasData(VAMPIRE_DATA)) { return; }
         FeedingEvents.breakFeeding(player);
     }
 
@@ -56,11 +52,11 @@ public class VampireEvents {
         if (event.isEndConquered()) { return; }
 
         Player player = event.getEntity();
-        Optional<VampireData> existingData = player.getExistingData(VAMPIRE_DATA);
-        if (existingData.isEmpty()) { return; }
+        VampireData vState = player.getExistingDataOrNull(VAMPIRE_DATA);
+        if (vState == null) { return; }
 
         FeedingEvents.breakFeeding(player);
-        player.setData(VAMPIRE_DATA, existingData.get().withBlood(RESPAWN_BLOOD).withFrenzyTicks(0));
+        player.setData(VAMPIRE_DATA, vState.withBlood(RESPAWN_BLOOD).withFrenzyTicks(0));
     }
 
     /* Player Tick */
@@ -73,9 +69,8 @@ public class VampireEvents {
         if (player.level().isClientSide()) { return; }
         if (player.tickCount % VAMPIRE_TICK_INTERVAL != 0) { return; }
 
-        Optional<VampireData> existingData = player.getExistingData(VAMPIRE_DATA);
-        if (existingData.isEmpty()) { return; }
-        VampireData startData = existingData.get();
+        VampireData startData = player.getExistingDataOrNull(VAMPIRE_DATA);
+        if (startData == null) { return; }
         VampireData vData = startData;
 
         vData = tickBloodLoss(player, vData);
