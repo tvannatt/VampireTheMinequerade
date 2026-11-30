@@ -3,6 +3,7 @@ package com.vtm.vampiretheminequerade.client;
 import com.vtm.vampiretheminequerade.VampireTheMinequerade;
 import com.vtm.vampiretheminequerade.data.FeedingState;
 import com.vtm.vampiretheminequerade.data.VampireData;
+import com.vtm.vampiretheminequerade.event.FrenzyEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
@@ -88,6 +89,10 @@ public final class VampireControls {
 
     static boolean isFrenzied(Player player) {
         return player.getExistingData(VAMPIRE_DATA).map(VampireData::isFrenzied).orElse(false);
+    }
+
+    static boolean isHungry(Player player) {
+       return player.getExistingData(VAMPIRE_DATA).map(data -> data.blood() < FrenzyEvents.BLOOD_THRESHOLD).orElse(false);
     }
 
     static boolean isFeeding(Player player) {

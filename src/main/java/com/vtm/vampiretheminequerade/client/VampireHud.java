@@ -15,6 +15,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -41,6 +43,11 @@ public final class VampireHud {
     private static final ResourceLocation OUTLINE_FRENZY = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "hud/blood_bar/frenzy_outline");
     private static final int INNER_WIDTH = 70;
     private static final ResourceLocation VIGNETTE = ResourceLocation.withDefaultNamespace("textures/misc/vignette.png");
+
+    /* Frenzy Heartbeat */
+    private static final int HEARTBEAT_SLOW_TICKS = 20; // 1 second
+    private static final int HEARTBEAT_MEDIUM_TICKS = 15;
+    private static final int HEARTBEAT_FAST_TICKS = 10;
 
     /* Frenzy Popup */
     private static final ResourceLocation FRENZY_POP = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "frenzy_popup");
@@ -101,6 +108,25 @@ public final class VampireHud {
             popupTicks--;
         }
         wasFrenzied = isFrenzied;
+    }
+
+    @SubscribeEvent
+    public static void frenzyHeartbeatTick(ClientTickEvent.Post event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || Minecraft.getInstance().isPaused()) { return; }
+
+        VampireData vState = player.getExistingDataOrNull(VAMPIRE_DATA);
+        if (vState == null || !vState.isFrenzied()) { return; }
+
+        int heartbeat = HEARTBEAT_FAST_TICKS;
+        if (vState.frenzyTicks() > FrenzyEvents.FRENZY_DURATION_TICKS * 2 / 3) {
+            heartbeat = HEARTBEAT_SLOW_TICKS;
+        } else if (vState.frenzyTicks() > FrenzyEvents.FRENZY_DURATION_TICKS / 3) {
+            heartbeat = HEARTBEAT_MEDIUM_TICKS;
+        }
+        if (player.tickCount % heartbeat == 0) {
+            player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
     }
 
     /* Renderers */
@@ -175,9 +201,11 @@ public final class VampireHud {
     private static void renderVignette(GuiGraphics graphics, DeltaTracker dt) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) { return; }
-        if (!VampireControls.isFeeding(player) && !VampireControls.isFrenzied(player)) { return; }
+        if (!VampireControls.isFeeding(player) && !VampireControls.isFrenzied(player) && !VampireControls.isHungry(player)) { return; }
 
-        float strength = VampireControls.isFrenzied(player) ? 2.0F: 1.0F;
+        float strength = 0.8F;
+        if (VampireControls.isFeeding(player)) { strength = 1.0f; }
+        if (VampireControls.isFrenzied(player)) { strength = 2.0F; }
 
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,

@@ -29,16 +29,13 @@ public class FrenzyEvents {
     /* Constants */
 
     private static final int FRENZY_INTERVAL = VAMPIRE_TICK_INTERVAL * 120; // 30 seconds
-    private static final int FRENZY_DURATION_TICKS = 600; // 30 seconds
+    public static final int FRENZY_DURATION_TICKS = 600; // 30 seconds
     private static final int CRASH_TICKS = 1200; // 1 minute
     private static final int FRENZY_COOLDOWN_TICKS = 1200; // 1 minute
     public static final int BLOOD_THRESHOLD = 20;
     private static final Map<Holder<MobEffect>, Integer> FRENZY_BUFFS = Map.of(DAMAGE_BOOST, 3, MOVEMENT_SPEED, 1, JUMP, 1);
     private static final List<Holder<MobEffect>> CRASH_EFFECTS = List.of(WEAKNESS, MOVEMENT_SLOWDOWN, DIG_SLOWDOWN);
     private static final float CRASH_HEALTH = 2.0F; // one heart
-    private static final int HEARTBEAT_SLOW_TICKS = 20; // 1 second
-    private static final int HEARTBEAT_MEDIUM_TICKS = 15;
-    private static final int HEARTBEAT_FAST_TICKS = 10;
 
     /* Frenzy Tick */
 
@@ -65,16 +62,6 @@ public class FrenzyEvents {
         if (vData.isFrenzied()) {
             int remaining = vData.frenzyTicks() - VAMPIRE_TICK_INTERVAL;
             vData = vData.withFrenzyTicks(remaining);
-
-            int heartbeat = HEARTBEAT_FAST_TICKS;
-            if (remaining > FRENZY_DURATION_TICKS * 2 / 3) {
-                heartbeat = HEARTBEAT_SLOW_TICKS;
-            } else if (remaining > FRENZY_DURATION_TICKS / 3) {
-                heartbeat = HEARTBEAT_MEDIUM_TICKS;
-            }
-            if (player.tickCount % heartbeat == 0) {
-                player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.0F);
-            }
 
             FRENZY_BUFFS.forEach((buff, amplifier) -> {
                 if (!player.hasEffect(buff)) {
