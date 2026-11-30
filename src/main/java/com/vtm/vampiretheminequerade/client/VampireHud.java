@@ -48,6 +48,8 @@ public final class VampireHud {
     private static final int HEARTBEAT_SLOW_TICKS = 20; // 1 second
     private static final int HEARTBEAT_MEDIUM_TICKS = 15;
     private static final int HEARTBEAT_FAST_TICKS = 10;
+    private static final float VIGNETTE_FRENZY_REST = 1.4F;
+    private static final float VIGNETTE_FRENZY_BEAT = 0.6F;
 
     /* Frenzy Popup */
     private static final ResourceLocation FRENZY_POP = ResourceLocation.fromNamespaceAndPath(VampireTheMinequerade.MODID, "frenzy_popup");
@@ -118,13 +120,7 @@ public final class VampireHud {
         VampireData vState = player.getExistingDataOrNull(VAMPIRE_DATA);
         if (vState == null || !vState.isFrenzied()) { return; }
 
-        int heartbeat = HEARTBEAT_FAST_TICKS;
-        if (vState.frenzyTicks() > FrenzyEvents.FRENZY_DURATION_TICKS * 2 / 3) {
-            heartbeat = HEARTBEAT_SLOW_TICKS;
-        } else if (vState.frenzyTicks() > FrenzyEvents.FRENZY_DURATION_TICKS / 3) {
-            heartbeat = HEARTBEAT_MEDIUM_TICKS;
-        }
-        if (player.tickCount % heartbeat == 0) {
+        if (player.tickCount % heartbeatInterval(vState) == 0) {
             player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.0F, 1.0F);
         }
     }
@@ -205,7 +201,13 @@ public final class VampireHud {
 
         float strength = 0.8F;
         if (VampireControls.isFeeding(player)) { strength = 1.0f; }
-        if (VampireControls.isFrenzied(player)) { strength = 2.0F; }
+        VampireData vState = player.getExistingDataOrNull(VAMPIRE_DATA);
+        if (vState != null && vState.isFrenzied()) {
+            int interval = heartbeatInterval(vState);
+            float phase = (player.tickCount % interval + dt.getGameTimeDeltaPartialTick(false)) / interval;
+            float thump = (1.0F - phase) * (1.0F - phase);
+            strength = VIGNETTE_FRENZY_REST + VIGNETTE_FRENZY_BEAT * thump;
+        }
 
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR,
@@ -222,6 +224,12 @@ public final class VampireHud {
 
 
     /* Helpers */
+
+    private static int heartbeatInterval(VampireData vState) {
+        if (vState.frenzyTicks() > FrenzyEvents.FRENZY_DURATION_TICKS * 2 / 3) { return HEARTBEAT_SLOW_TICKS; }
+        if (vState.frenzyTicks() > FrenzyEvents.FRENZY_DURATION_TICKS / 3) { return HEARTBEAT_MEDIUM_TICKS; }
+        return HEARTBEAT_FAST_TICKS;
+    }
 
     private static float pulse(boolean low, boolean frenzied) {
         long t = Util.getMillis();
